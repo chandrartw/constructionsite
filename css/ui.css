@@ -56,3 +56,5 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amb);outline-of
 .touch #ring svg{width:104px;height:104px;margin:auto}
 .touch #ring b{transform:translateY(-10px)}
 @media (max-width:600px){.touch #mach{left:.8rem;transform:none;bottom:172px}}
+.touch .ft #tools,.touch.ft #tools{gap:.3rem}
+@media (max-width:600px){.touch .ft #stick{bottom:4.4rem}.touch .ft #tb{bottom:4.4rem}}
