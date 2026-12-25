@@ -51,3 +51,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amb);outline-of
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 #cmd{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);width:min(24rem,88vw);background:rgba(17,24,17,.92);border-radius:10px;padding:1.1rem 1.25rem 1rem;box-shadow:0 18px 60px rgba(0,0,0,.45)}
 #cmd label{display:block;font:600 1.15em BC,sans-serif;color:var(--ink);margin-bottom:.5rem}#cmd input{width:100%;font:600 1.15em BB,sans-serif;color:var(--ink);background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28);border-radius:6px;padding:.6rem .75rem}#cmd p{min-height:1.4em;margin-top:.5rem;font-size:.92em;color:#ffb39d}
+
+@media (max-height:480px){.touch #tb{bottom:14px;gap:6px}.touch #tc{bottom:200px;gap:6px}.touch #touch button{height:40px}}
+.touch #ring svg{width:104px;height:104px;margin:auto}
+.touch #ring b{transform:translateY(-10px)}
+@media (max-width:600px){.touch #mach{left:.8rem;transform:none;bottom:172px}}
