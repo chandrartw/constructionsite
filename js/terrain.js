@@ -63,6 +63,9 @@ export class Terrain {
 precision highp sampler2DArray; uniform sampler2DArray tAlb,tNrm; uniform sampler2D uFarN,uMidN,uFarB,uMidA,uNoise,uSA,uSB,uMark;
 vec3 gN; vec3 gT; float gAO,gRough;
 struct Lay{vec3 c;vec3 n;};
+vec2 gCr=vec2(0.); float canop=0.;
+// jittered crowns: x = height across the crown, y = random; gCr = slope. Fades to its mean before it can alias.
+vec2 crowns(vec2 p,float s,float dist){ vec2 g=p/s,ig=floor(g),f=g-ig; float bd=9.,br=.5; vec2 bv=vec2(0.); for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 c=vec2(i,j),h=fract(sin(vec2(dot(ig+c,vec2(127.1,311.7)),dot(ig+c,vec2(269.5,183.3))))*43758.5453); vec2 v=c+h*.85+.07-f; float r=.55+.45*h.x,d=dot(v,v)/(r*r); if(d<bd){bd=d;bv=v/r;br=h.y;} } float k=1.-smoothstep(.0,1.,length(fwidth(g))*1.1); float H=sqrt(max(0.,1.-bd*1.15)); gCr=vec2(-bv.x,-bv.y)*vec2(-1.,1.)*0.; gCr=bv*1.5*k*step(bd,.95); return vec2(mix(.52,H,k),mix(.5,br,k)); }
 Lay lay(vec2 p,float l,vec2 dx,vec2 dy){ Lay o; o.c=textureGrad(tAlb,vec3(p,l),dx,dy).rgb; o.n=textureGrad(tNrm,vec3(p,l),dx,dy).rgb; o.n.xy=o.n.xy*2.-1.; return o; }
 // two octaves of the same photo texture, swapped by noise, to break repetition
 Lay lay2(vec2 p,float l,vec2 dx,vec2 dy,float k,float far){ mat2 R=mat2(.8,-.6,.6,.8); Lay a=lay(p,l,dx,dy); if(k>.02||far>.02){ mat2 Q=R*.37; Lay b=lay(Q*p+.31,l,Q*dx,Q*dy); float w=max(k,far); a.c=mix(a.c,b.c,w); vec2 bn=transpose(R)*b.n.xy; a.n=mix(a.n,vec3(bn,b.n.z),w);} return a; }
@@ -82,7 +85,7 @@ vec3 lum(vec3 c,float g){ return mix(vec3(dot(c,vec3(.3,.59,.11))),c,g); }`;
  float farK=smoothstep(40.,220.,dist);
  float volc=smoothstep(3300.,2300.,length(q-vec2(-500.,-6300.))+nl.r*900.)*step(1000.,e);
  float ashK=smoothstep(560.,980.,H+(nl.g-.5)*420.)*volc;
- float steep=smoothstep(.80,.66,up+(nz.g-.5)*.16);
+ float steep=mix(smoothstep(.70,.58,up+(nz.g-.5)*.10+(nf.r-.5)*.06),smoothstep(.80,.66,up+(nz.g-.5)*.16),step(e,130.));
  #ifdef SITE_GRID
   steep*=1.-sand; steep*=smoothstep(.0,.25,1.-loose);
   steep=max(steep,smoothstep(.90,.80,up)*dirt*(1.-sand)*(1.-loose)*smoothstep(1.6,3.2,H+nz.r));
@@ -97,7 +100,9 @@ vec3 lum(vec3 c,float g){ return mix(vec3(dot(c,vec3(.3,.59,.11))),c,g); }`;
   // forest floor
   float ff=smoothstep(.25,.6,forest+(nz.b-.5)*.3); if(ff>.01){ Lay t=lay2(q/2.2,2.,ddx/2.2,ddy/2.2,smoothstep(.45,.6,nz.g),farK); vec3 nd=lum(t.c,.6)*vec3(.80,.60,.40)*.72; float um=smoothstep(.35,.7,nz.b*.6+nf.r*.5); nd=mix(nd,gc*.62,um*.65); gc=mix(gc,nd,ff); a.n=mix(a.n,t.n,ff);
    // unresolved canopy beyond the individually placed trees
-   float cn=smoothstep(1150.,1500.,max(e,0.)); if(cn>0.){ vec4 k1=texture2D(uNoise,q/210.),k2=texture2D(uNoise,q/67.+.2); float cr=k1.b*.55+k2.b*.6; vec3 cc=mix(vec3(.012,.022,.010),vec3(.050,.074,.026),smoothstep(.35,.8,cr)); cc=mix(cc,cc*vec3(1.35,1.15,.8),nl.g*.7); float cm=cn*smoothstep(.42,.60,forest*.95+(cr-.55)*.9); gc=mix(gc,cc,cm); vec2 kd=vec2(texture2D(uNoise,(q+vec2(9.,0.))/210.).b-k1.b,texture2D(uNoise,(q+vec2(0.,9.))/210.).b-k1.b)+.6*vec2(texture2D(uNoise,(q+vec2(5.,0.))/67.+.2).b-k2.b,texture2D(uNoise,(q+vec2(0.,5.))/67.+.2).b-k2.b); dn-=kd*2.6*cm; } }
+   float cn=smoothstep(1150.,1500.,max(e,0.)); if(cn>0.){ vec2 cr=crowns(q,11.,dist); float bl=texture2D(uNoise,q/210.).b; vec3 cc=mix(vec3(.030,.048,.020),vec3(.092,.122,.044),cr.x*.75+bl*.35); cc=mix(cc,cc*vec3(1.30,1.08,.75),nl.g*.8); float cm=cn*smoothstep(.40,.56,forest*.95+(cr.y-.5)*.55+(nz.b-.5)*.25); gc=mix(gc,cc,cm); canop=cm; dn+=gCr*cm; } }
+  // knee-high to head-high scrub on the open slopes, drawn as shaded dots once it is too far to model
+  { float sf=smoothstep(45.,120.,dist)*(1.-forest)*step(82.,e)*smoothstep(.35,.62,nz.r*.7+nl.g*.5); if(sf>.0){ vec2 b=crowns(q+31.,e<1000.?5.5:15.,dist); float w=smoothstep(.42,.60,b.x)*b.y*sf; gc=mix(gc,mix(vec3(.050,.070,.026),vec3(.115,.118,.045),b.x),w*.85); dn+=gCr*w*.8; } }
   c+=gc*wg; dn+=mix(a.n.xy,b.n.xy,m*.5)*wg*.9; }
  // --- bare soil, haul roads
  float wd=dirt*(1.-steep)*(1.-sand);
@@ -117,12 +122,12 @@ vec3 lum(vec3 c,float g){ return mix(vec3(dot(c,vec3(.3,.59,.11))),c,g); }`;
   c+=rc*wr; vec3 tx=normalize(vec3(nMid.z,0.,-nMid.x)+1e-4); gT=tx*rn.x*1.1*wr+vec3(0.,1.,0.)*rn.y*1.1*wr; } else gT=vec3(0.);
  // --- volcano ash cone with radial gullies
  #ifndef SITE_GRID
- if(ashK>.0){ float fl=texture2D(uFarB,q/16384.+.5).r; vec3 as=mix(vec3(.118,.104,.094),vec3(.215,.180,.150),nl.b*.6+.4*nz.r*step(dist,1500.)); as=mix(as,vec3(.075,.066,.060),fl*.75); as=mix(as,vec3(.27,.235,.205),smoothstep(1250.,1560.,H)*.5); c+=as*ashK*(1.-steep); }
+ if(ashK>.0){ float fl=texture2D(uFarB,q/16384.+.5).r; vec3 as=mix(vec3(.170,.138,.108),vec3(.285,.232,.178),nl.b*.6+.4*nz.r*step(dist,1500.)); as=mix(as,vec3(.100,.082,.066),fl*.7); as=mix(as,vec3(.27,.235,.205),smoothstep(1250.,1560.,H)*.5); c+=as*ashK*(1.-steep); }
  #endif
 
  vec3 nn=nMid; float ds=mix(1.,.35,farK); vec3 T=normalize(vec3(nn.y,-nn.x,0.)),Bt=cross(T,nn); nn=normalize(nn+(T*dn.x-Bt*dn.y)*.85*ds+gT*ds-vec3(mark.x,0.,mark.y)*1.9);
  gN=nn; gRough=rough; diffuseColor.rgb=c; }`;
-    const o = { uniforms: this.uni, fPars, fMap, key: 'terr' + (site ? 's' : 'r'), fNormal: 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);', fRough: 'roughnessFactor=gRough;', fAO: 'reflectedLight.indirectDiffuse*=gAO; reflectedLight.indirectSpecular*=gAO;' };
+    const o = { uniforms: this.uni, fPars, fMap, key: 'terr' + (site ? 's' : 'r'), fNormal: 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);', fRough: 'roughnessFactor=gRough;', fEnd: 'outgoingLight-=reflectedLight.directSpecular*max(canop,.5)+reflectedLight.indirectSpecular*.85;', fAO: 'reflectedLight.indirectDiffuse*=gAO; reflectedLight.indirectSpecular*=gAO;' };
     if (site) { o.vPars = `attribute vec2 aOff; uniform highp sampler2D uH;`; o.vMain = `{ ivec2 t=ivec2(aOff)+ivec2(position.xz); float h=texelFetch(uH,clamp(t,ivec2(0),ivec2(${N - 1})),0).r; transformed=vec3(float(t.x)*${CELL}-${SITE}.,h+position.y,float(t.y)*${CELL}-${SITE}.); }`; }
     const m = world(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 1 }), o); if (site) m.defines.SITE_GRID = 1; return m;
   }

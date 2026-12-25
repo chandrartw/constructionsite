@@ -42,7 +42,7 @@ vec3 aerial(vec3 col,vec3 wp){
   vec3 v=wp-cameraPosition; float d=length(v); vec3 dir=v/max(d,1e-3);
   float y0=cameraPosition.y,y1=wp.y; if(abs(y1-y0)<.5)y1=y0+.5;
   float r=fogInt(y0,y1,d,7000.), m=fogInt(y0,y1,d,900.), g=fogInt(y0+14.,y1+14.,d,46.);
-  vec3 tR=vec3(5.8,13.5,33.1)*1.55e-6*r; float tM=3.4e-5*m+smoothstep(200.,2600.,d)*7.5e-5*g;
+  vec3 tR=vec3(5.8,13.5,33.1)*1.15e-6*r; float tM=5.2e-5*m+smoothstep(200.,2600.,d)*9.e-5*g;
   vec3 T=exp(-tR-tM);
   vec3 hd=normalize(vec3(dir.x,max(dir.y,.0)+.035,dir.z)); vec3 S=skyAt(hd); float mu=max(dot(dir,uSun),0.);
   vec3 sR=S*vec3(.62,.80,1.02), sM=mix(S,vec3(dot(S,vec3(.33)))*vec3(1.10,1.02,.92),.45)*(1.+.9*pow(mu,6.));
