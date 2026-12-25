@@ -9,7 +9,7 @@ export class Water {
     const m = this.mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: true, uniforms: { ...U, uRef: { value: this.rt.texture }, uRM: { value: new THREE.Matrix4() }, uBed: { value: bed }, uNrm: { value: nrm }, uRip: { value: this.rip = [...Array(14)].map(() => new THREE.Vector4(0, 0, -99, 0)) }, uSw: { value: this.sw = new THREE.Vector3(0, 0, 0) } },
       vertexShader: `varying vec3 vWP; uniform mat4 uRM; varying vec4 vR; void main(){ vec4 w=modelMatrix*vec4(position,1.); vWP=w.xyz; vR=uRM*w; gl_Position=projectionMatrix*viewMatrix*w; }`,
-      fragmentShader: COMMON + /*glsl*/`varying vec3 vWP; varying vec4 vR; uniform sampler2D uRef,uBed,uNrm,uNoise,uMidB;
+      fragmentShader: COMMON + /*glsl*/`varying vec3 vWP; varying vec4 vR; uniform mat4 uRM; uniform sampler2D uRef,uBed,uNrm,uNoise,uMidB;
       uniform vec4 uRip[14]; uniform vec3 uSw; float gFoam=0.;
       vec2 ripples(vec2 q){ vec2 r=vec2(0.); for(int i=0;i<14;i++){ float a=uTime-uRip[i].z; if(a<0.||a>5.) continue; vec2 v=q-uRip[i].xy; float d=length(v),f=a*1.15+.12; if(d>f+.8) continue; float w=.16+a*.07; float x=(d-f)/w; float e=exp(-x*x*.5)*uRip[i].w*exp(-a*.75)/(1.+d*.35); r+=v/max(d,.01)*sin(x*3.4+1.2)*e; gFoam+=exp(-d*d/(.10+a*.30))*uRip[i].w*exp(-a*2.6)*.75; } return r; }
       vec2 wv(vec2 p){ return texture2D(uNrm,p).xy*2.-1.; }
@@ -24,11 +24,14 @@ export class Water {
        float rg=.0012+.010*amp*(1.-fadeN);                                  // unresolved slope variance
        float F=.02+.98*pow(1.-max(vz,sqrt(rg)*.55),5.); 
        vec2 uv=vR.xy/vR.w; vec2 off=nn*vec2(.55,.0)+vec2(0.,abs(nn.y)*1.0+sqrt(rg)*.10); off*=clamp(14./dist+.28,.0,.62);
-       vec3 R=vec3(0.); float bl=sqrt(rg)*.16*amp+.016*amp*exp(-dist*.02); for(int i=-3;i<=3;i++){ float f=float(i)/3.; R+=texture2D(uRef,clamp(uv+off+vec2(f*(1.-abs(f))*bl*.5,f*bl),.002,.998)).rgb*(1.-.22*abs(f)); } R/=6.12;
+       // a tilted facet at grazing angles always mirrors something higher up, never the void below the bank
+       vec4 hz_=uRM*vec4(vWP-vec3(V.x,0.,V.z)*4e4,1.); float hy=hz_.y/hz_.w,sd=uv.y>hy?1.:-1.,lim=sd*(uv.y-hy)+.0015; vec3 R=vec3(0.); float bl=sqrt(rg)*.16*amp+.016*amp*exp(-dist*.02); for(int i=-3;i<=3;i++){ float f=float(i)/3.; vec2 su=uv+off+vec2(f*(1.-abs(f))*bl*.5,f*bl); su.y=hy+sd*max(sd*(su.y-hy),lim); R+=texture2D(uRef,clamp(su,.002,.998)).rgb*(1.-.22*abs(f)); } R/=6.12;
        vec3 L=uSun; vec3 HV=normalize(L+V); vec2 sl=HV.xz/HV.y-nn; float s2=rg*1.9+.0011; float D=exp(-dot(sl,sl)/s2)/(PI*s2*pow(HV.y,4.)); float sunv=texture2D(uMidB,q/2048.+.5).r; vec3 spec=vec3(1.,.90,.74)*${SUN_I.toFixed(1)}*D*.02*1.4/(4.*max(vz,.12))*sunv*.6;
        // body colour: absorption over the path to the bed plus green-blue scattering
        float path=max(dep,0.)*(1.+1./max(V.y,.25)*.8); vec3 ab=exp(-path*vec3(.62,.20,.17)); vec3 bedc=vec3(.20,.17,.115)*(.7+.6*texture2D(uNoise,q/5.).r)*(.75+.5*pow(texture2D(uNrm,q/3.1+t*.02).b,8.)*exp(-dep*.5)); float sky=dot(skyAt(vec3(0.,1.,0.)),vec3(.33)); float Es=(.48*${SUN_I.toFixed(1)}*sunv/PI+sky*.9); vec3 sc=vec3(.010,.047,.050)*Es*1.15*(1.+.35*gust);
        vec3 body=bedc*Es*ab*.8+sc*(1.-ab);
+       // the bank shades the first metre of water: a dark, uneven waterline instead of a bright seam
+       float bank=smoothstep(1.7,.1,dep+(texture2D(uNoise,q/13.).r-.5)*1.2)*smoothstep(25.,110.,dist)*smoothstep(.22,.05,V.y); R=mix(R,vec3(.030,.036,.018)*Es,bank); body=mix(body,vec3(.030,.034,.018)*Es,bank);
        vec3 c=mix(body,R,F)+spec;
        float edge=smoothstep(-.10,.05,dep+ .05*sin(t*.9+dot(q,vec2(.31,.23)))*texture2D(uNoise,q/11.).r); float fo=smoothstep(.12,.0,abs(dep-.02-.03*sin(t*.8+q.x*.4)))*smoothstep(.45,.7,texture2D(uNoise,q/2.3+t*.01).b); c+=fo*.10*Es*exp(-dist*.03); if(gFoam>.01){ float fn=smoothstep(.95,.25,texture2D(uNoise,q*1.7+t*.05).g+.55-min(gFoam,1.)*.9); c=mix(c,vec3(.80,.84,.86)*Es,clamp(gFoam,0.,1.)*fn*.75); }
        gl_FragColor=vec4(aerial(c,vWP),edge*(1.-.42*uSw.z*exp(-dot(q-uSw.xy,q-uSw.xy)*.55)*(1.-F))); }` });
