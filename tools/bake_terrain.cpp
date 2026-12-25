@@ -116,8 +116,8 @@ int main(int c,char**v){string o=c>1?v[1]:".";
   streamPower(k,130,.0085f,1.f,.018f,.72f,A,&U);
   Grid g;g.n=2048;g.c=8;g.org=-8192;g.h.resize(g.n*g.n);
   #pragma omp parallel for
-  for(int j=0;j<g.n;j++)for(int i=0;i<g.n;i++){F x=g.X(i),z=g.X(j);F v=volcano(x,z);F h=k.at(x,z)+14*fbm(x/140,z/140,5,302)-20;g.h[j*g.n+i]=smax(h,v+7*fbm(x/90,z/90,4,303),50);}
-  streamPower(g,26,.0062f,1.f,.05f,.86f,A);
+  for(int j=0;j<g.n;j++)for(int i=0;i<g.n;i++){F x=g.X(i),z=g.X(j);F v=volcano(x,z);F h=k.at(x,z)+14*fbm(x/140,z/140,5,302)-20;F rw=ss(35,190,h);h+=rw*(105*(ridged(x/620+.3*fbm(x/500,z/500,3,71),z/620,4,305)-.46f)+26*fbm(x/170,z/170,3,306));/* spurs and hollows for the rivers to cut */ g.h[j*g.n+i]=smax(h,v+7*fbm(x/90,z/90,4,303),50);}
+  streamPower(g,40,.0080f,1.f,.045f,.84f,A);
   // roads follow terrain
   for(int r=0;r<2;r++){const F(*R)[2]=r?RB:RA;int n=10;for(int i=0;i+1<n;i++)for(int s=0;s<12;s++){F t=s/12.f;auto P=[&](int q,int c){return R[max(0,min(n-1,q))][c];};auto cr=[&](int c){F a=P(i-1,c),b=P(i,c),d=P(i+1,c),e=P(i+2,c);return .5f*(2*b+(d-a)*t+(2*a-5*b+4*d-e)*t*t+(3*b-a-3*d+e)*t*t*t);};P3 p{cr(0),cr(1),0};p.y=natural(p.x,p.z,g.at(p.x,p.z));roads[r].push_back(p);}
     if(r==0){roads[0][0].y=.7f;}else roads[1][0].y=roads[0][24].y;

@@ -29,7 +29,15 @@ if 'terrain' in what:
         F2=noise(n,64 if nm=='far' else 40,8,4)
         moist=-.10+.95*F+.22*F2+.35*ss(-.1,.6,z/900)+.25*np.exp(-((h-120)/160)**2)
         vol=np.hypot(x+500,z+6300);tree=ss(1500,900,h-150*F)*ss(1500,2600,vol+300*F2)
-        dens=ss(-.05,.55,moist)*ss(.95,.62,sl)*tree
+        # hollows collect water and soil, spurs dry out: woods fill the gullies and thin out toward the crests
+        def blur(r):
+            v=h.astype('f8')
+            for ax_ in(0,1):
+                q=np.cumsum(np.pad(v,[(r+1,r) if k==ax_ else (0,0) for k in(0,1)],mode='edge'),axis=ax_);v=(np.take(q,range(2*r+1,n+2*r+1),ax_)-np.take(q,range(0,n),ax_))/(2*r+1)
+            return v.astype('f4')
+        cv=np.clip((blur(int(40/c))-h)/5,-1,1)*.5+np.clip((blur(int(170/c))-h)/26,-1.2,1)*.6;steepk=ss(.18,.45,sl)
+        moist=moist+cv*(.45+1.0*steepk)+.10*steepk-.20*ss(180,440,h)*steepk
+        dens=ss(-.05,.50,moist+.18*F2)*ss(1.12,.80,sl)*tree
         if nm=='mid':
             road=rd('mid_road',n);rx,rz=np.abs(x)/92,np.abs(z+2)/72;pd=(rx**3+rz**3)**(1/3)
             shore=h+14.
