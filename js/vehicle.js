@@ -16,7 +16,7 @@ export class Vehicle {
   apply(r) { this.root.position.set(r.x, r.y, r.z); this.root.rotation.set(r.pitch, r.yaw, r.roll); this.pose && this.pose(r); }
   save() { Object.assign(this.p, this.s); }
   render(a) { const { p, s, r } = this; for (const k in s) r[k] = (k === 'yaw' || k === 'swing') ? p[k] + wrapA(s[k] - p[k]) * a : lerp(p[k], s[k], a); this.apply(r); this.root.updateMatrixWorld(true); }
-  syncCols(tele) { this.apply(this.s); this.root.updateMatrixWorld(true); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new V3(), sc = new V3(); for (const c of this.cols) { m.multiplyMatrices(c.node.matrixWorld, c.off).decompose(v, q, sc); if (c.on === false) v.y -= 500; if (tele) { c.b.setTranslation(v, true); c.b.setRotation(q, true); } c.b.setNextKinematicTranslation(v); c.b.setNextKinematicRotation(q); } }
+  syncCols(tele) { this.apply(this.s); this.root.updateMatrixWorld(true); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new V3(), sc = new V3(); for (const c of this.cols) { m.multiplyMatrices(c.node.matrixWorld, c.off).decompose(v, q, sc); if (c.on === false) v.y -= 500; const flip = c.was !== undefined && c.was !== c.on; c.was = c.on; if (tele || flip) { c.b.setTranslation(v, true); c.b.setRotation(q, true); } c.b.setNextKinematicTranslation(v); c.b.setNextKinematicRotation(q); } }
   toWorld(x, y, z, out = new V3()) { return out.set(x, y, z).applyMatrix4(this.root.matrixWorld); }
   enginePuff(node, x, y, z) { this.stack = { node, p: new V3(x, y, z) }; }
   brakeSpeed(target, dt, acc, dec) { const a = Math.sign(target) === Math.sign(this.v) && Math.abs(target) > Math.abs(this.v) || this.v === 0 ? acc : dec; const d = target - this.v; this.v += clamp(d, -a * dt, a * dt); }
