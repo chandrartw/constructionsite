@@ -1,6 +1,6 @@
 // Keyboard, mouse (pointer lock with a drag fallback), touch and gamepad, folded into one set of named actions.
 import { clamp } from './core.js';
-const code = { KeyW: 'w', KeyS: 's', KeyA: 'a', KeyD: 'd', ArrowUp: 'up', ArrowDown: 'dn', ArrowLeft: 'lf', ArrowRight: 'rt', KeyI: 'i', KeyK: 'k', KeyJ: 'j', KeyL: 'l', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump', KeyE: 'enter', KeyF: 'main', KeyV: 'view', KeyX: 'alt', KeyG: 'grade', KeyR: 'r', KeyT: 't', KeyQ: 'q', KeyZ: 'z', KeyH: 'horn', KeyC: 'help', KeyM: 'map', Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Escape: 'esc', KeyP: 'esc', Tab: 'tab' };
+const code = { KeyW: 'w', KeyS: 's', KeyA: 'a', KeyD: 'd', ArrowUp: 'up', ArrowDown: 'dn', ArrowLeft: 'lf', ArrowRight: 'rt', KeyI: 'i', KeyK: 'k', KeyJ: 'j', KeyL: 'l', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump', KeyE: 'enter', KeyF: 'main', KeyV: 'view', KeyX: 'alt', KeyG: 'grade', KeyR: 'r', KeyT: 't', KeyQ: 'q', KeyZ: 'z', KeyH: 'horn', KeyC: 'help', KeyM: 'map', KeyN: 'music', Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Escape: 'esc', KeyP: 'esc', Tab: 'tab' };
 // per machine: axis name -> [negative key, positive key, label, glyphs]
 export const CTRL = {
   foot: { keys: [['W A S D', 'Move'], ['Shift', 'Run'], ['Space', 'Jump'], ['Left click', 'Use tool'], ['1 – 4', 'Switch tool'], ['E', 'Enter machine']] },
