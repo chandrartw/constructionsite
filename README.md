@@ -6,7 +6,9 @@ An open-world 3D construction site in the hills, played in the browser. Walk the
 
 ## Run
 
-No build step. Serve the folder and open it:
+Double-click `Play.bat` on Windows or `Play.command` on a Mac (on Linux, run `./Play.command`). It starts a small server that only your computer can reach and opens the game in your browser. Keep its window open while you play.
+
+There is no build step, so any static server works too:
 
 ```
 npx http-server .        # or: python3 -m http.server
