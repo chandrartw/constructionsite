@@ -43,7 +43,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amb);outline-of
 #load{width:min(20rem,70vw)}#load span{display:block;margin-top:.5rem;color:var(--dim)}
 .big{background:var(--amb);color:#1b1505;font:700 1.55em BC,sans-serif;padding:.62rem 1.7rem .7rem;border-radius:7px;margin-bottom:1.3rem}.big:hover{background:#ffc553}
 .row{display:flex;flex-wrap:wrap;gap:.6rem 1.6rem;align-items:center;margin-top:.5rem}.q{display:flex;gap:.25rem;align-items:center;flex-wrap:wrap}.q span{color:var(--dim);margin-right:.6rem}.q button,#reset{padding:.42rem .85rem;border-radius:6px;color:var(--dim)}.q button:hover,#reset:hover{color:var(--ink);background:rgba(255,255,255,.10)}.q button.on{background:rgba(255,255,255,.18);color:var(--ink)}
-#reset{background:rgba(255,255,255,.10)}label{display:flex;gap:.7rem;align-items:center;color:var(--dim)}input[type=range]{accent-color:var(--amb);width:8.5rem}
+#reset,#fresh,#yes,#no{background:rgba(255,255,255,.10)}#fresh,#yes,#no{padding:.42rem .85rem;border-radius:6px;color:var(--dim)}#fresh{margin-left:.9rem}#fresh:hover,#yes:hover,#no:hover{color:#fff;background:rgba(255,255,255,.2)}#sure{margin:.7rem 0 .2rem}#yes{margin-left:.5rem}label{display:flex;gap:.7rem;align-items:center;color:var(--dim)}input[type=range]{accent-color:var(--amb);width:8.5rem}
 #err{background:rgba(120,30,20,.85);padding:.8rem 1rem;border-radius:7px;max-width:32rem}
 @media (max-height:520px){#title h1{font-size:3.4rem}#title .s{margin-bottom:.8rem}#job .t{display:none}}
 @media (max-width:760px){#keys{display:none}}
