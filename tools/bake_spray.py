@@ -48,4 +48,4 @@ def tile(seed):
     print('coverage %.2f' % (al > .32).mean()); return np.sqrt(cur), al
 T = [tile(s) for s in (5, 12, 23, 31)]
 join = lambda k: np.concatenate([np.concatenate([T[0][k], T[1][k]], 1), np.concatenate([T[2][k], T[3][k]], 1)], 0)
-Image.fromarray(join(0).clip(0, 255).astype('u1')).save(sys.argv[1] + '/spray_c.webp', quality=88); Image.fromarray((join(1) * 255).astype('u1')).save(sys.argv[1] + '/spray_a.png', optimize=True)
+Image.fromarray(join(0).clip(0, 255).astype('u1')).save(sys.argv[1] + '/spray_c.webp', quality=88); Image.fromarray((join(1) * 255).astype('u1')).save(sys.argv[1] + '/spray_a.webp', lossless=True)

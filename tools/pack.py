@@ -14,12 +14,12 @@ def noise(n,cells,seed,oct=5,gain=.55):
     return o/np.sqrt(t)/.75
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def h16(h,lo,hi,f):
-    v=np.clip((h-lo)/(hi-lo)*65535,0,65535).astype('u4');Image.fromarray(np.dstack([v>>8,v&255,np.zeros_like(v)]).astype('u1')).save(f,optimize=True)
+    v=np.clip((h-lo)/(hi-lo)*65535,0,65535).astype('u4');Image.fromarray(np.dstack([v>>8,v&255,np.zeros_like(v)]).astype('u1')).save(f,lossless=True,exact=True)
 u8=lambda *c:Image.fromarray((np.clip(np.dstack(c),0,1)*255+.5).astype('u1'))
 if 'terrain' in what:
     meta={}
     for nm,n,c in(('far',2048,8.),('mid',1024,2.)):
-        h=rd(nm+'_h',n);lo,hi=float(h.min())-1,float(h.max())+1;h16(h,lo,hi,f'{A}/{nm}_h.png');meta[nm]=dict(n=n,cell=c,org=-n*c/2,lo=lo,hi=hi)
+        h=rd(nm+'_h',n);lo,hi=float(h.min())-1,float(h.max())+1;h16(h,lo,hi,f'{A}/{nm}_h.webp');meta[nm]=dict(n=n,cell=c,org=-n*c/2,lo=lo,hi=hi)
         gy,gx=np.gradient(h,c);sl=np.hypot(gx,gy);ax=(np.arange(n)*c-n*c/2);x,z=np.meshgrid(ax,ax);d=np.hypot(x,z)
         # forest density from world-anchored noise (same formula in both rasters)
         F=noise(2048,14,5,5,.6) if nm=='far' else None
@@ -48,7 +48,7 @@ if 'terrain' in what:
             dens=g*ss(.98,1.22,pd)*ss(5,11,road)*ss(.8,2.6,shore)
             q=np.hypot((x-66)/52,(z-34)/42);dens*=ss(1.0,1.3,q)
             roadm=ss(4.6,2.6,road+.6*F2)
-            u8(roadm,dens,rd('mid_ao',n)).save(f'{A}/mid_a.png');u8(rd('mid_sh',n),ss(1,16,rd('far_flow',2048)[896:1152,896:1152].repeat(4,0).repeat(4,1)),0*h).save(f'{A}/mid_b.webp',quality=90)
+            u8(roadm,dens,rd('mid_ao',n)).save(f'{A}/mid_a.webp',lossless=True);u8(rd('mid_sh',n),ss(1,16,rd('far_flow',2048)[896:1152,896:1152].repeat(4,0).repeat(4,1)),0*h).save(f'{A}/mid_b.webp',quality=90)
         else:
             fl=rd('far_flow',n);u8(rd('far_sh',n),dens,rd('far_ao',n)).save(f'{A}/far_a.webp',quality=92);u8(ss(3,15,fl),0*h,0*h).save(f'{A}/far_b.webp',quality=88)
     meta['roads']=json.load(open(f'{B}/roads.json'));json.dump(meta,open(f'{A}/terrain.json','w'))
@@ -130,7 +130,7 @@ if 'veg' in what:
         return np.clip(c,0,255).astype('u1'),al2[...,0]
     rows=[spray(11),spray(23),spray(37,lush=.75),spray(58,lush=1.2)]
     C=np.vstack([np.hstack([rows[0][0],rows[1][0]]),np.hstack([rows[2][0],rows[3][0]])]);AL=np.vstack([np.hstack([rows[0][1],rows[1][1]]),np.hstack([rows[2][1],rows[3][1]])])
-    Image.fromarray(np.dstack([C,(AL*255).astype('u1')]),'RGBA').save(f'{A}/tex/spray.png');Image.fromarray(C).save(f'{A}/tex/spray_c.webp',quality=88);Image.fromarray((AL*255).astype('u1')).save(f'{A}/tex/spray_a.png',optimize=True)
+    Image.fromarray(np.dstack([C,(AL*255).astype('u1')]),'RGBA').save(f'{A}/tex/spray.png');Image.fromarray(C).save(f'{A}/tex/spray_c.webp',quality=88);Image.fromarray((AL*255).astype('u1')).save(f'{A}/tex/spray_a.webp',lossless=True)
     import os;os.remove(f'{A}/tex/spray.png')
     # pine bark
     n=512;fx=np.fft.fftfreq(n)*n;kx,ky=np.meshgrid(fx,fx);r=np.random.default_rng(4)

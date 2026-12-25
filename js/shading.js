@@ -60,10 +60,22 @@ float farSun(vec3 p){
   return mix(1.,min(s,bk),w); }`;
 let patched = false;
 export function world(mat, o = {}) {
-  if (!patched) { patched = true; const c = THREE.ShaderChunk; c.lights_fragment_begin = c.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight );
+  if (!patched) { patched = true; const c = THREE.ShaderChunk; // one sun, two shadow maps: [1] is small and redrawn every frame round the player, [0] is wide and kept until something in it changes
+    c.lights_fragment_begin = c.lights_fragment_begin.replace(/#pragma unroll_loop_start\s+for \( int i = 0; i < NUM_DIR_LIGHTS[\s\S]*?#pragma unroll_loop_end/, `directionalLight=directionalLights[0]; getDirectionalLightInfo( directionalLight, directLight );
 #ifdef WORLD_LIT
  directLight.color*=farSun(vWP);
-#endif`); }
+#endif
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1
+ directLight.color*=( directLight.visible && receiveShadow ) ? sunShadow() : 1.0;
+#endif
+ RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );`);
+    c.shadowmap_pars_fragment += `
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1
+float sunShadow(){ vec2 e=abs(vDirectionalShadowCoord[1].xy*2.-1.); float b=smoothstep(.84,.97,max(e.x,e.y)),s=0.;
+ if(b<1.) s+=(1.-b)*getShadow(directionalShadowMap[1],directionalLightShadows[1].shadowMapSize,directionalLightShadows[1].shadowIntensity,directionalLightShadows[1].shadowBias,directionalLightShadows[1].shadowRadius,vDirectionalShadowCoord[1]);
+ if(b>0.) s+=b*getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowIntensity,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);
+ return s; }
+#endif`; }
   mat.defines = { ...(mat.defines || {}), WORLD_LIT: 1 }; mat.fog = false;
   mat.onBeforeCompile = (s, r) => {
     Object.assign(s.uniforms, U, o.uniforms || {});

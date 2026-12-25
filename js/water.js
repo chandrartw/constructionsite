@@ -38,14 +38,15 @@ export class Water {
     const g = new THREE.PlaneGeometry(1000, 760, 1, 1); g.rotateX(-Math.PI / 2); this.mesh = new THREE.Mesh(g, m); this.mesh.position.set(0, LAKE, -400); this.mesh.renderOrder = 60;
   }
   ripple(x, z, s) { const v = this.rip[this.ri = ((this.ri || 0) + 1) % 14]; v.set(x, z, U.uTime.value, s); }
-  render(renderer, scene, cam) {
-    if (cam.position.y < LAKE + .05) return; const c = this.cam; const p = cam.position, tgt = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion).add(p), up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+  render(renderer, scene, cam, rings = []) {
+    if (cam.position.y < LAKE + .05) return; { // while the view is steady every second frame reuses the last reflection: uRM still says where it was taken from
+      const l = this.last || (this.last = { p: new THREE.Vector3(), q: new THREE.Quaternion(), f: 0, on: false }); if (l.on && l.f === cam.projectionMatrix.elements[5] && l.p.distanceToSquared(cam.position) < .04 && Math.abs(l.q.dot(cam.quaternion)) > .999986) { l.on = false; return; } l.on = true; l.p.copy(cam.position); l.q.copy(cam.quaternion); l.f = cam.projectionMatrix.elements[5]; } const c = this.cam; const p = cam.position, tgt = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion).add(p), up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
     // skip when the lake is not in view
     const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); if (!f.intersectsBox(new THREE.Box3(new THREE.Vector3(-420, LAKE - .1, -700), new THREE.Vector3(470, LAKE + .1, -215)))) return;
     c.position.set(p.x, 2 * LAKE - p.y, p.z); c.up.set(up.x, -up.y, up.z); c.lookAt(tgt.x, 2 * LAKE - tgt.y, tgt.z); c.near = cam.near; c.far = cam.far; c.updateMatrixWorld(); c.projectionMatrix.copy(cam.projectionMatrix);
     this.mat.uniforms.uRM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
     const pl = this.plane.clone().applyMatrix4(c.matrixWorldInverse), cp = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant + .3), P = c.projectionMatrix.elements, q = new THREE.Vector4((Math.sign(cp.x) + P[8]) / P[0], (Math.sign(cp.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); cp.multiplyScalar(2 / cp.dot(q)); P[2] = cp.x; P[6] = cp.y; P[10] = cp.z + 1; P[14] = cp.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
-    const v = this.mesh.visible, sa = renderer.shadowMap.autoUpdate; this.mesh.visible = false; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(scene, c); renderer.setRenderTarget(null); this.mesh.visible = v; renderer.shadowMap.autoUpdate = sa;
+    const v = this.mesh.visible, sa = renderer.shadowMap.autoUpdate; this.mesh.visible = false; renderer.shadowMap.autoUpdate = false; for (const m of rings) m.geometry = m.coarse; renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(scene, c); renderer.setRenderTarget(null); for (const m of rings) m.geometry = m.fine; this.mesh.visible = v; renderer.shadowMap.autoUpdate = sa;
   }
-  setSize(w, h) { this.rt.setSize(Math.max(64, w >> 1), Math.max(64, h >> 1)); }
+  setSize(w, h) { this.last = null; this.rt.setSize(Math.max(64, w >> 1), Math.max(64, h >> 1)); }
 }
