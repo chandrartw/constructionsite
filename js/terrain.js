@@ -18,7 +18,7 @@ export class Terrain {
     const C = { wrap: THREE.ClampToEdgeWrapping };
     const u = this.uni = { tAlb: { value: layers(tx.slice(0, 7), true) }, tNrm: { value: layers(tx.slice(7), false) }, uFarN: { value: this.far.normalTex() }, uMidN: { value: this.mid.normalTex() }, uFarB: { value: tex(fb, C) }, uMidA: { value: tex(ma, C) }, uNoise: { value: this.noiseTex() } };
     U.uFarA.value = tex(fa, C); U.uMidB.value = tex(mb, C); U.uNoise = u.uNoise;
-    this.initSite(); this.buildSite(); this.buildRings(); return this;
+    { const k = new THREE.DataTexture(new Uint8Array([128, 0, 0, 255]), 1, 1); k.needsUpdate = true; this.uni.uMark = { value: k }; } this.initSite(); this.buildSite(); this.buildRings(); return this;
   }
   noiseTex() { const n = 256, d = new Uint8Array(n * n * 4), f = (x, y, c, o, s) => { let a = 1, r = 0, t = 0; for (let k = 0; k < o; k++) { const q = c << k, u = x / n * q, v = y / n * q, ui = Math.floor(u), vi = Math.floor(v); let fu = u - ui, fv = v - vi; fu = fu * fu * (3 - 2 * fu); fv = fv * fv * (3 - 2 * fv); const g = (i, j) => { let h = s + k * 7 + Math.imul(((ui + i) % q), 374761393) + Math.imul(((vi + j) % q), 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }; r += a * lerp(lerp(g(0, 0), g(1, 0), fu), lerp(g(0, 1), g(1, 1), fu), fv); t += a; a *= .55; } return r / t; };
     for (let j = 0; j < n; j++)for (let i = 0; i < n; i++) { const p = (j * n + i) * 4; const q = v => clamp((v - .5) * 1.7 + .5, 0, 1) * 255; d[p] = q(f(i, j, 4, 6, 1)); d[p + 1] = q(f(i, j, 8, 5, 91)); d[p + 2] = q(f(i, j, 32, 3, 51)); d[p + 3] = q(f(i, j, 3, 3, 71)); } return tex({ data: { buffer: d.buffer }, width: n, height: n }); }
@@ -60,7 +60,7 @@ export class Terrain {
   // ---- meshes
   material(site) {
     const fPars = /*glsl*/`
-precision highp sampler2DArray; uniform sampler2DArray tAlb,tNrm; uniform sampler2D uFarN,uMidN,uFarB,uMidA,uNoise,uSA,uSB;
+precision highp sampler2DArray; uniform sampler2DArray tAlb,tNrm; uniform sampler2D uFarN,uMidN,uFarB,uMidA,uNoise,uSA,uSB,uMark;
 vec3 gN; vec3 gT; float gAO,gRough;
 struct Lay{vec3 c;vec3 n;};
 Lay lay(vec2 p,float l,vec2 dx,vec2 dy){ Lay o; o.c=textureGrad(tAlb,vec3(p,l),dx,dy).rgb; o.n=textureGrad(tNrm,vec3(p,l),dx,dy).rgb; o.n.xy=o.n.xy*2.-1.; return o; }
@@ -69,7 +69,7 @@ Lay lay2(vec2 p,float l,vec2 dx,vec2 dy,float k,float far){ mat2 R=mat2(.8,-.6,.
 vec3 lum(vec3 c,float g){ return mix(vec3(dot(c,vec3(.3,.59,.11))),c,g); }`;
     const fMap = /*glsl*/`{
  vec3 P=vWP; vec2 q=P.xz; vec2 ddx=dFdx(q),ddy=dFdy(q); float dist=length(P-cameraPosition); float e=max(abs(q.x),abs(q.y));
- vec3 nMid; float sand=0.,dirt=0.,loose=0.,pack=0.,forest,road=0.; gAO=1.;
+ vec2 mark=vec2(0.); vec3 nMid; float sand=0.,dirt=0.,loose=0.,pack=0.,forest,road=0.; gAO=1.;
  vec4 nz=texture2D(uNoise,q/61.),nf=texture2D(uNoise,q/9.7+.37),nl=texture2D(uNoise,q/640.+.13),nv=texture2D(uNoise,q/3100.+.4);
  #ifdef SITE_GRID
   vec2 su=(q/${SITE}.*.5+.5)*(${N - 1}./${N}.)+.5/${N}.; vec4 A=texture2D(uSA,su),B=texture2D(uSB,su); nMid=vec3(A.x*2.-1.,0.,A.y*2.-1.); nMid.y=sqrt(max(.0004,1.-dot(nMid.xz,nMid.xz))); nMid=normalize(nMid); sand=A.z; dirt=A.w; loose=B.x; pack=B.y; vec4 ma=texture2D(uMidA,q/2048.+.5+.5/1024.); forest=ma.g; gAO=mix(ma.b,1.,.75);
@@ -101,10 +101,13 @@ vec3 lum(vec3 c,float g){ return mix(vec3(dot(c,vec3(.3,.59,.11))),c,g); }`;
   c+=gc*wg; dn+=mix(a.n.xy,b.n.xy,m*.5)*wg*.9; }
  // --- bare soil, haul roads
  float wd=dirt*(1.-steep)*(1.-sand);
- if(wd>.01){ Lay a=lay2(q/2.4,3.,ddx/2.4,ddy/2.4,smoothstep(.4,.6,nz.g),farK); vec3 so=lum(a.c,.8)*vec3(1.62,1.36,1.10); so*=mix(.78,1.18,nz.r)*mix(.9,1.1,nf.r); so=mix(so,so*vec3(1.12,1.0,.86),nl.r); so*=mix(1.,.66,loose); so*=mix(1.,.82,pack*.7);
+ if(wd>.01){ Lay a=lay2(q/2.4,3.,ddx/2.4,ddy/2.4,smoothstep(.4,.6,nz.g),farK); vec3 so=lum(a.c,.8)*vec3(1.62,1.36,1.10); so*=mix(.78,1.18,nz.r)*mix(.9,1.1,nf.r); so=mix(so,so*vec3(1.12,1.0,.86),nl.r); so*=mix(1.,.66,loose); so*=mix(1.,.86,pack*.7); float damp_=smoothstep(.52,.74,nl.b*.45+nz.g*.35+nf.r*.25)*(1.-loose); so*=mix(vec3(1.),vec3(.62,.58,.56),damp_*.75); rough=mix(rough,.78,damp_);
   float gr=smoothstep(.55,.75,nz.b*.5+nf.g*.5)*(1.-loose)*.7; if(gr>.01){ Lay r=lay(q/1.7,6.,ddx/1.7,ddy/1.7); so=mix(so,lum(r.c,.35)*vec3(1.9,1.72,1.5),gr*smoothstep(.45,.7,r.n.z)*.55); a.n.xy=mix(a.n.xy,r.n.xy,gr*.5);} 
   so=mix(so,so*.45,shore); rough=mix(rough,.45,shore*smoothstep(.75,.1,H-(${LAKE}.)));
-  c+=so*wd; dn+=a.n.xy*wd*(1.+loose*1.3); }
+  c+=so*wd; dn+=a.n.xy*wd*(mix(.85,.40,pack)*mix(.55,1.15,nf.g)+loose*1.3); }
+ #ifdef SITE_GRID
+ { float px=1./4096.; vec2 mu=q/160.+.5; float mk=smoothstep(.10,.45,pack)*(1.-steep)*smoothstep(.4,.9,dirt); if(mk>.01&&dist<130.){ vec2 m0=texture2D(uMark,mu).rg; float mx=texture2D(uMark,mu+vec2(px,0.)).r-texture2D(uMark,mu-vec2(px,0.)).r,mz=texture2D(uMark,mu+vec2(0.,px)).r-texture2D(uMark,mu-vec2(0.,px)).r; mark=vec2(mx,mz)*mk; c*=mix(1.,.70,m0.g*mk*smoothstep(-.02,.2,.62-m0.r)); } }
+ #endif
  // --- sand
  if(sand>.01){ float ws=sand*(1.-steep*(1.-sand)); Lay a=lay2(q/2.1,4.,ddx/2.1,ddy/2.1,.0,farK); vec3 sc=a.c*vec3(1.02,.99,.93)*mix(.88,1.08,nz.r); sc*=mix(1.,.80,loose); c+=sc*ws; dn+=a.n.xy*ws*(1.05+loose*.9); }
  // --- rock faces, triplanar
@@ -113,8 +116,11 @@ vec3 lum(vec3 c,float g){ return mix(vec3(dot(c,vec3(.3,.59,.11))),c,g); }`;
   float mo=smoothstep(.55,.8,up+nf.r*.25)*(1.-dirt); rc=mix(rc,vec3(.075,.095,.03),mo*.7);
   c+=rc*wr; vec3 tx=normalize(vec3(nMid.z,0.,-nMid.x)+1e-4); gT=tx*rn.x*1.1*wr+vec3(0.,1.,0.)*rn.y*1.1*wr; } else gT=vec3(0.);
  // --- volcano ash cone with radial gullies
+ #ifndef SITE_GRID
  if(ashK>.0){ float fl=texture2D(uFarB,q/16384.+.5).r; vec3 as=mix(vec3(.118,.104,.094),vec3(.215,.180,.150),nl.b*.6+.4*nz.r*step(dist,1500.)); as=mix(as,vec3(.075,.066,.060),fl*.75); as=mix(as,vec3(.27,.235,.205),smoothstep(1250.,1560.,H)*.5); c+=as*ashK*(1.-steep); }
- vec3 nn=nMid; float ds=mix(1.,.35,farK); vec3 T=normalize(vec3(nn.y,-nn.x,0.)),Bt=cross(T,nn); nn=normalize(nn+(T*dn.x-Bt*dn.y)*.85*ds+gT*ds);
+ #endif
+
+ vec3 nn=nMid; float ds=mix(1.,.35,farK); vec3 T=normalize(vec3(nn.y,-nn.x,0.)),Bt=cross(T,nn); nn=normalize(nn+(T*dn.x-Bt*dn.y)*.85*ds+gT*ds-vec3(mark.x,0.,mark.y)*1.9);
  gN=nn; gRough=rough; diffuseColor.rgb=c; }`;
     const o = { uniforms: this.uni, fPars, fMap, key: 'terr' + (site ? 's' : 'r'), fNormal: 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);', fRough: 'roughnessFactor=gRough;', fAO: 'reflectedLight.indirectDiffuse*=gAO; reflectedLight.indirectSpecular*=gAO;' };
     if (site) { o.vPars = `attribute vec2 aOff; uniform highp sampler2D uH;`; o.vMain = `{ ivec2 t=ivec2(aOff)+ivec2(position.xz); float h=texelFetch(uH,clamp(t,ivec2(0),ivec2(${N - 1})),0).r; transformed=vec3(float(t.x)*${CELL}-${SITE}.,h+position.y,float(t.y)*${CELL}-${SITE}.); }`; }

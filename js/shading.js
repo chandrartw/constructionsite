@@ -8,7 +8,7 @@ export const U = {
 };
 // ---- physically based clear sky table (single scattering + soft multiple scattering term)
 export function skyTable() {
-  const W = 128, H = 128, d = new Float32Array(W * H * 4), Re = 6360, Ra = 6460, bR = [5.8e-3, 13.5e-3, 33.1e-3], bM = 4.2e-3, bO = [.65e-3, 1.88e-3, .085e-3];
+  const W = 128, H = 128, d = new Float32Array(W * H * 4), Re = 6360, Ra = 6460, bR = [5.8e-3, 13.5e-3, 33.1e-3], bM = 7.5e-3, bO = [.65e-3, 1.88e-3, .085e-3];
   const S = [Math.cos(Math.asin(SUN.y)), SUN.y, 0];         // azimuth is stored relative to the sun
   const od = (r, mu, n) => { const b = r * mu, c = r * r - Ra * Ra, L = -b + Math.sqrt(Math.max(0, b * b - c)); let R = 0, M = 0, O = 0; const s = L / n; for (let i = 0; i < n; i++) { const t = (i + .5) * s, h = Math.sqrt(r * r + t * t + 2 * r * mu * t) - Re; R += Math.exp(-h / 8) * s; M += Math.exp(-h / 1.2) * s; O += Math.max(0, 1 - Math.abs(h - 25) / 15) * s; } return [R, M, O]; };
   for (let j = 0; j < H; j++) {
@@ -42,7 +42,7 @@ vec3 aerial(vec3 col,vec3 wp){
   vec3 v=wp-cameraPosition; float d=length(v); vec3 dir=v/max(d,1e-3);
   float y0=cameraPosition.y,y1=wp.y; if(abs(y1-y0)<.5)y1=y0+.5;
   float r=fogInt(y0,y1,d,7000.), m=fogInt(y0,y1,d,900.), g=fogInt(y0+14.,y1+14.,d,46.);
-  vec3 tR=vec3(5.8,13.5,33.1)*1.55e-6*r; float tM=2.2e-5*m+smoothstep(200.,2600.,d)*7.5e-5*g;
+  vec3 tR=vec3(5.8,13.5,33.1)*1.55e-6*r; float tM=3.4e-5*m+smoothstep(200.,2600.,d)*7.5e-5*g;
   vec3 T=exp(-tR-tM);
   vec3 hd=normalize(vec3(dir.x,max(dir.y,.0)+.035,dir.z)); vec3 S=skyAt(hd); float mu=max(dot(dir,uSun),0.);
   vec3 sR=S*vec3(.62,.80,1.02), sM=mix(S,vec3(dot(S,vec3(.33)))*vec3(1.10,1.02,.92),.45)*(1.+.9*pow(mu,6.));
@@ -103,7 +103,7 @@ export function makeSky() {
       vec2 dx=dFdx(vec2(u,v)),dy=dFdy(vec2(u,v)); if(abs(dx.x)>.5)dx.x-=sign(dx.x); if(abs(dy.x)>.5)dy.x-=sign(dy.x);
       vec3 q=textureGrad(uClouds,vec2(u,1.-v),dx,dy).rgb; q=q*q*8.; float T=textureGrad(uCloudsT,vec2(u,1.-v),dx,dy).r;
       float hz=smoothstep(.2,7.,e); T=mix(1.,T,hz); q*=hz;
-      c=(c+disc)*mix(T,T*T,.0)+q*vec3(.47,.47,.48);
+      c=(c+disc)*mix(T,T*T,.0)+q*vec3(.45,.45,.46)+(1.-T)*skyAt(vec3(0.,1.,0.))*vec3(.62,.58,.55);
       if(d.y<0.&&uDisc<.5) c=mix(c*.55,vec3(.20,.21,.12)*1.5,smoothstep(0.,-.12,d.y));
       gl_FragColor=vec4(c,1.); }` });
   const o = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), m); o.frustumCulled = false; o.renderOrder = 50; o.layers.enable(1); return o;
