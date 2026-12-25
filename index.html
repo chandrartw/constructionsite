@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ridgeline Works</title>
-<meta name="claude:search" content="An open-world 3D construction game set in volcanic highlands. The player walks the site as a worker, drives an excavator, bulldozer, dump truck and crane, digs sand, breaks rocks and raises a lookout beside a lake.">
+<meta name="claude:search" content="An open-world 3D construction game set in volcanic highlands. The player walks the site as a worker, drives an excavator, bulldozer, dump truck and crane, digs sand, hammers blocks off a quarry face and raises a lookout beside a lake.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="./css/ui.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
@@ -15,6 +15,7 @@
   <canvas id="map" width="360" height="360" aria-label="Site map"></canvas>
   <div id="marks"></div>
   <div id="dot"></div>
+  <div id="ring" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bk" cx="60" cy="60" r="40"/><circle id="rD" cx="60" cy="60" r="40" pathLength="100"/><g transform="rotate(135 60 60)"><circle class="tr" cx="60" cy="60" r="54" pathLength="100"/><circle class="ok" cx="60" cy="60" r="54" pathLength="100"/><circle id="rF" cx="60" cy="60" r="54" pathLength="100"/></g></svg><b>0%</b><p></p></div>
   <section id="mach"></section>
   <div id="tools"></div>
   <section id="keys"></section>

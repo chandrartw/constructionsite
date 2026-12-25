@@ -28,6 +28,10 @@ npx http-server .        # or: python3 -m http.server
 
 Gamepads and touch screens work too. Wade into the lake and you swim.
 
+## Breaking the quarry face
+
+Fit the breaker (X), press F to set the chisel, push with I until the outer arc is in its green band, and hold Space. Each blow (3.5 kJ, 8 per second) is computed separately in `js/breaker.js`: energy enters by the square of the cosine of the chisel angle, needs 16–36 kN of push (limited by what would tip a 21 t machine), and only the part above a Griffith-style threshold grows the crack. Free edges break more easily than hemmed-in rock, and rock dust cushions a chisel that stays in one place. The fracture energy is that of well jointed rock, so blocks take well under a minute instead of several. The ground retreats and about the same volume falls as loose rock, which counts toward the job once it comes to rest. Only the south wall lies inside the site.
+
 ## How it is made
 
 Plain ES modules, three.js and Rapier. The ground is a live 25 cm height field, so digging, tipping and grading move real volume. `tools/` holds the offline bakers for terrain, forest density, far shadows and the cloud panorama.
