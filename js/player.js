@@ -46,7 +46,7 @@ export class Player {
   setFly(on) { this.fly = on; this.vy = on ? 2.5 : 0; if (on) { this.leaveWater(); this.stow(); if (!this.veh) this.p.y += .05; } else if (!this.veh) this.w.show(this.toolId()); this.g.sound('swish', this.p, 1); }
   stow() { this.drop(); this.act = null; this.load = 0; this.jackOn = false; this.w.show(null); }
   leaveWater() { if (!this.swim) return; this.swim = false; if (!this.fly) this.w.show(this.toolId()); }
-  splash(s, dx = 0, dz = 0) { const p = this.p.clone(); p.x += dx; p.z += dz; p.y = LAKE + .05; this.g.world.water.ripple(p.x, p.z, s); this.g.sound('splash', p, .25 + s * .55); const n = 3 + s * 12 | 0; for (let i = 0; i < n; i++) this.g.fx.chip(p, { c: [.80, .86, .90], s: .010 + Math.random() * .010 * (1 + s), vy: .8 + s * 1.6, sp: .5 + s, j: .12 + s * .2, T: .8 }); if (s > .7) this.g.fx.puff(p, { a: .25, s: .3, g: 1.2, T: .7, vy: 1, k: 2, j: .3 }); }
+  splash(s, dx = 0, dz = 0) { const p = this.p.clone(); p.x += dx; p.z += dz; p.y = LAKE + .05; this.g.world.water.ripple(p.x, p.z, s); this.g.sound('splash', p, .25 + s * .55); const n = 6 + s * 16 | 0; for (let i = 0; i < n; i++) this.g.fx.chip(p, { c: [.80, .86, .90], s: .0035 + Math.random() * .0045 * (1 + s), vy: .8 + s * 1.6, sp: .5 + s, j: .12 + s * .2, T: .8 }); if (s > .7) this.g.fx.puff(p, { a: .25, s: .3, g: 1.2, T: .7, vy: 1, k: 2, j: .3 }); }
   // ---- fixed step
   tick(dt) {
     const g = this.g, I = this.in; this.pp.copy(this.p); this.pyaw = this.yaw; if (this.veh) { this.p.copy(this.veh.root.position); return; } const T = g.terrain;

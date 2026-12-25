@@ -90,6 +90,7 @@ vec3 lum(vec3 c,float g){ return mix(vec3(dot(c,vec3(.3,.59,.11))),c,g); }`;
   steep*=1.-sand; steep*=smoothstep(.0,.25,1.-loose);
   steep=max(steep,smoothstep(.90,.80,up)*dirt*(1.-sand)*(1.-loose)*smoothstep(1.6,3.2,H+nz.r));
  #endif
+ float hl=smoothstep(130.,190.,e)*(1.-smoothstep(900.,1000.,e)); if(hl>0.){ float br=texture2D(uNoise,vec2(q.x*.7+P.y*.4,q.y*.7-P.y*.4)/47.).r*.6+texture2D(uNoise,vec2(q.x+P.y,q.y)/173.+.6).g*.55; steep*=mix(1.,smoothstep(.47,.60,br),hl); }
  float shore=smoothstep(1.5,.15,H-(${LAKE}.)+(nz.r-.5)*1.3)*step(e,1000.);
  dirt=max(dirt,shore*.8);
  // --- grassland: green valley floor drying to golden savanna on sunny slopes
@@ -116,8 +117,8 @@ vec3 lum(vec3 c,float g){ return mix(vec3(dot(c,vec3(.3,.59,.11))),c,g); }`;
  // --- sand
  if(sand>.01){ float ws=sand*(1.-steep*(1.-sand)); Lay a=lay2(q/2.1,4.,ddx/2.1,ddy/2.1,.0,farK); vec3 sc=a.c*vec3(1.02,.99,.93)*mix(.88,1.08,nz.r); sc*=mix(1.,.80,loose); c+=sc*ws; dn+=a.n.xy*ws*(1.05+loose*.9); }
  // --- rock faces, triplanar
- float wr=steep*(1.-sand); if(wr>.01){ vec3 bl=pow(abs(nMid),vec3(4.)); bl/=bl.x+bl.y+bl.z; float s=e<130.?7.5:e<1000.?26.:38.; vec3 rp=P/s; vec2 ux=rp.zy,uz=rp.xy; Lay ax=lay(ux,5.,dFdx(ux),dFdy(ux)),az=lay(uz,5.,dFdx(uz),dFdy(uz)); vec3 rc=ax.c*(bl.x+bl.y*.5)+az.c*(bl.z+bl.y*.5); vec2 rn=ax.n.xy*bl.x+az.n.xy*bl.z; 
-  vec3 r2=textureGrad(tAlb,vec3(rp.xy*.23+rp.z*.23,5.),dFdx(rp.xy)*.23,dFdy(rp.xy)*.23).rgb; rc*=mix(.75,1.3,dot(r2,vec3(.33))*1.6); rc=lum(rc,.9)*mix(vec3(1.02,.94,.84),vec3(1.20,.95,.72),smoothstep(.45,.75,nz.r))*1.05; if(e>1000.) rc*=vec3(.62,.58,.50);
+ float wr=steep*(1.-sand); if(wr>.01){ vec3 bl=pow(abs(nMid),vec3(4.)); bl/=bl.x+bl.y+bl.z; float s=e<130.?7.5:e<1000.?26.:38.; vec3 rp=P/s; if(hl>0.) rp+=(vec3(nz.r,nz.g,nz.b)-.5)*vec3(.55,.35,.55)*hl; vec2 ux=rp.zy,uz=rp.xy; Lay ax=lay(ux,5.,dFdx(ux),dFdy(ux)),az=lay(uz,5.,dFdx(uz),dFdy(uz)); vec3 rc=ax.c*(bl.x+bl.y*.5)+az.c*(bl.z+bl.y*.5); vec2 rn=ax.n.xy*bl.x+az.n.xy*bl.z; 
+  vec3 r2=textureGrad(tAlb,vec3(rp.xy*.23+rp.z*.23,5.),dFdx(rp.xy)*.23,dFdy(rp.xy)*.23).rgb; rc*=mix(.75,1.3,dot(r2,vec3(.33))*1.6); if(hl>0.){ vec2 wq=mat2(.82,-.57,.57,.82)*rp.xy*.31+rp.z*.27; vec3 r3=textureGrad(tAlb,vec3(wq,5.),dFdx(rp.xy)*.31,dFdy(rp.xy)*.31).rgb; vec3 fl=mix(rc,r3*1.05,.62); fl=mix(vec3(.26,.245,.22),fl,.62)*mix(.50,1.0,smoothstep(.3,.7,nf.g*.5+nz.g*.5)); rc=mix(rc,fl,hl); rn*=1.-.55*hl; } rc=lum(rc,.9)*mix(vec3(1.02,.94,.84),vec3(1.20,.95,.72),smoothstep(.45,.75,nz.r))*1.05; if(e>1000.) rc*=vec3(.62,.58,.50);
   float mo=smoothstep(.55,.8,up+nf.r*.25)*(1.-dirt); rc=mix(rc,vec3(.075,.095,.03),mo*.7);
   c+=rc*wr; vec3 tx=normalize(vec3(nMid.z,0.,-nMid.x)+1e-4); gT=tx*rn.x*1.1*wr+vec3(0.,1.,0.)*rn.y*1.1*wr; } else gT=vec3(0.);
  // --- volcano ash cone with radial gullies
