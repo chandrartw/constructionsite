@@ -102,7 +102,7 @@ vec3 lum(vec3 c,float g){ return mix(vec3(dot(c,vec3(.3,.59,.11))),c,g); }`;
    // unresolved canopy beyond the individually placed trees
    float cn=smoothstep(1150.,1500.,max(e,0.)); if(cn>0.){ vec2 cr=crowns(q,11.,dist); float bl=texture2D(uNoise,q/210.).b; vec3 cc=mix(vec3(.030,.048,.020),vec3(.092,.122,.044),cr.x*.75+bl*.35); cc=mix(cc,cc*vec3(1.30,1.08,.75),nl.g*.8); float cm=cn*smoothstep(.40,.56,forest*.95+(cr.y-.5)*.55+(nz.b-.5)*.25); gc=mix(gc,cc,cm); canop=cm; dn+=gCr*cm; } }
   // knee-high to head-high scrub on the open slopes, drawn as shaded dots once it is too far to model
-  { float sf=smoothstep(45.,120.,dist)*(1.-forest)*step(82.,e)*smoothstep(.35,.62,nz.r*.7+nl.g*.5); if(sf>.0){ vec2 b=crowns(q+31.,e<1000.?5.5:15.,dist); float w=smoothstep(.42,.60,b.x)*b.y*sf; gc=mix(gc,mix(vec3(.050,.070,.026),vec3(.115,.118,.045),b.x),w*.85); dn+=gCr*w*.8; } }
+  { float sf=smoothstep(85.,190.,dist)*(1.-forest)*step(82.,e)*smoothstep(.35,.62,nz.r*.7+nl.g*.5); if(sf>.0){ vec2 b=crowns(q+31.,e<1000.?3.6:13.,dist); float w=smoothstep(.30,.62,b.x)*smoothstep(.42,.70,b.y+(nz.r-.5)*.5)*sf; gc=mix(gc,mix(vec3(.050,.070,.026),vec3(.115,.118,.045),b.x),w*.85); dn+=gCr*w*.45; } }
   c+=gc*wg; dn+=mix(a.n.xy,b.n.xy,m*.5)*wg*.9; }
  // --- bare soil, haul roads
  float wd=dirt*(1.-steep)*(1.-sand);

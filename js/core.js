@@ -18,7 +18,7 @@ export const BASE = new URL('..', import.meta.url).href;
 export const progress = { done: 0, total: 1, cb: null, tick(l) { this.done++; this.cb && this.cb(this.done / this.total, l); } };
 
 export async function pixels(url) {
-  const r = await fetch(BASE + 'assets/' + url); if (!r.ok) throw new Error('Gagal memuat ' + url);
+  const r = await fetch(BASE + 'assets/' + url); if (!r.ok) throw new Error('Could not load ' + url);
   const bm = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bm, 0, 0); bm.close();
