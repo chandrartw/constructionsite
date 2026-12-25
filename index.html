@@ -1,5 +1,42 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bukit Proyek</title>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Bukit Proyek</title>
+<meta name="claude:search" content="Game 3D dunia terbuka berbahasa Indonesia tentang proyek konstruksi di dataran tinggi vulkanik. Pemain berjalan sebagai pekerja, naik ekskavator, buldozer, dump truck, dan crane, menggali pasir, memecah batu, lalu mendirikan gardu pandang di tepi danau.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="./css/ui.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
-<style>html,body{margin:0;height:100%;background:#0d1210;overflow:hidden}canvas{display:block;width:100%;height:100%}</style></head>
-<body><canvas id="c"></canvas><script type="module" src="./js/main.js"></script></body></html>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Pemandangan permainan"></canvas>
+<div id="hud" hidden>
+  <section id="job" aria-live="polite"><h2></h2><p class="t"></p><div class="bar"><i></i></div><p class="n"></p><ol></ol></section>
+  <canvas id="map" width="360" height="360" aria-label="Peta lokasi"></canvas>
+  <div id="marks"></div>
+  <div id="dot"></div>
+  <section id="mach"></section>
+  <div id="tools"></div>
+  <section id="keys"></section>
+  <div id="prompt"></div><div id="toast"></div>
+  <div id="touch"><div id="stick"><i></i></div><div id="tb"></div><div id="tc"></div></div>
+  <button id="pbtn" aria-label="Jeda">II</button>
+</div>
+<div id="fade"></div>
+<main id="title">
+  <div class="in">
+    <p class="k">Simulasi alat berat di dataran tinggi</p>
+    <h1>Bukit Proyek</h1>
+    <p class="s">Buka jalan yang tertimbun longsor, angkut pasir, ratakan tanah, lalu dirikan gardu pandang di tepi danau.</p>
+    <div id="load"><div class="bar"><i></i></div><span>Menyiapkan medan</span></div>
+    <div id="menu" hidden>
+      <button id="go" class="big">Mulai bekerja</button>
+      <div class="row"><div class="q" role="group" aria-label="Kualitas gambar"><span>Kualitas</span><button data-q="0">Ringan</button><button data-q="1">Sedang</button><button data-q="2">Tinggi</button><button data-q="3">Ultra</button></div></div>
+      <div class="row pz" hidden><label>Suara <input id="vol" type="range" min="0" max="1" step=".05"></label><label>Kepekaan mouse <input id="sens" type="range" min=".3" max="2.5" step=".1"></label><button id="reset">Bawa truk &amp; alat ke posisi awal</button></div>
+    </div>
+    <div id="err" hidden></div>
+  </div>
+</main>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
