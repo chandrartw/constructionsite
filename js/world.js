@@ -19,6 +19,6 @@ export class World {
     U.uTime.value += dt; U.uCloudRot.value += dt * .00006;
     // snap the shadow box to whole texels so edges never crawl
     const L = this.sun, w = this.shW, tx = 2 * w / L.shadow.mapSize.x; const m = this._m || (this._m = new THREE.Matrix4().lookAt(SUN, new THREE.Vector3(), new THREE.Vector3(0, 1, 0))), mi = this._mi || (this._mi = m.clone().invert()); const fwd = cam.getWorldDirection(new THREE.Vector3()); fwd.y = 0; fwd.normalize(); const c = focus.clone().addScaledVector(fwd, w * .55).applyMatrix4(mi); c.x = Math.round(c.x / tx) * tx; c.y = Math.round(c.y / tx) * tx; c.applyMatrix4(m); L.target.position.copy(c); L.position.copy(c).addScaledVector(SUN, 260); L.target.updateMatrixWorld(); U.uShC.value.set(c.x, c.y, c.z, w);
-    this.terrain.updateLOD(cam); this.forest.update(cam);
+    this.terrain.updateLOD(cam); this.grass.update(cam); this.forest.update(cam);
   }
 }
