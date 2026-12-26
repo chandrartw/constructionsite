@@ -1,5 +1,5 @@
 // Terrain: far raster (16 km), mid raster (2 km), live diggable site grid (160 m @ 25 cm).
-import { THREE, RNG, SITE, LAKE, clamp, lerp, sstep, fbm, vnoise, pixels, layers, tex, dec16, BASE, progress } from './core.js';
+import { THREE, RNG, SITE, LAKE, clamp, lerp, sstep, fbm, vnoise, pixels, layers, tex, heights, BASE } from './core.js';
 import { world, U } from './shading.js';
 export const N = SITE * 8 + 1, CELL = .25, CH = 32, NC = (N - 1) / CH;
 const cub = (t, o) => { const t2 = t * t, t3 = t2 * t; o[0] = (-t + 2 * t2 - t3) * .5; o[1] = (2 - 5 * t2 + 3 * t3) * .5; o[2] = (t + 4 * t2 - 3 * t3) * .5; o[3] = (t3 - t2) * .5; }, wa = [0, 0, 0, 0], wb = [0, 0, 0, 0];
@@ -9,19 +9,24 @@ class Raster { constructor(m, h) { Object.assign(this, m); this.h = h; }
 }
 // the lake only needs the outline of the hills: same vertices, one in every 2 x 2 (or 4 x 4)
 const coarse = (g, idx, n, st) => { if (n % st) st = 2; if (n % st) return g; const w = n + 1, full = new Uint8Array(n * n); for (let k = 0; k < idx.length; k += 6) full[(idx[k] / w | 0) * n + idx[k] % w] = 1; const out = []; for (let j = 0; j < n; j += st) for (let i = 0; i < n; i += st) { let all = 1; for (let b = 0; b < st; b++) for (let a = 0; a < st; a++) all &= full[(j + b) * n + i + a]; const q = (s, x, y) => { const o = y * w + x; out.push(o, o + s * w, o + s, o + s, o + s * w, o + s * w + s); }; if (all) q(st, i, j); else for (let b = 0; b < st; b++) for (let a = 0; a < st; a++) if (full[(j + b) * n + i + a]) q(1, i + a, j + b); } const c = new THREE.BufferGeometry(); c.setAttribute('position', g.attributes.position); c.setAttribute('normal', g.attributes.normal); c.setIndex(out); c.boundingSphere = g.boundingSphere; return c; };
+const strip = (m, srgb) => layers(LAY.map((_, i) => ({ width: m.width, data: m.data.subarray(i * m.width * m.width * 4, (i + 1) * m.width * m.width * 4) })), srgb);
 const LAY = ['grass', 'meadow', 'litter', 'dirt', 'sand', 'cliff', 'rubble'];
 export class Terrain {
+  static fetchInfo() { return Terrain.info = fetch(BASE + 'assets/terrain.json').then(r => r.json()); }
+  static files = ['far_p.webp', 'mid_p.webp', 'far_a.webp', 'far_b.webp', 'mid_a.webp', 'mid_b.webp', 'tex/start_c.webp', 'tex/start_n.webp'];
   constructor() { this.group = new THREE.Group(); this.dirty = null; this.lodCount = [0, 0, 0]; }
   async load() {
-    const meta = this.meta = await (await fetch(BASE + 'assets/terrain.json')).json();
-    const [fh, mh, fa, fb, ma, mb, ...tx] = await Promise.all([...['far_h.webp', 'mid_h.webp', 'far_a.webp', 'far_b.webp', 'mid_a.webp', 'mid_b.webp'], ...LAY.map(l => `tex/${l}_c.webp`), ...LAY.map(l => `tex/${l}_n.webp`)].map(pixels));
-    this.far = new Raster(meta.far, dec16(fh, meta.far.lo, meta.far.hi)); this.mid = new Raster(meta.mid, dec16(mh, meta.mid.lo, meta.mid.hi));
+    const meta = this.meta = await (Terrain.info || Terrain.fetchInfo());
+    const [fh, mh, fa, fb, ma, mb, sc, sn] = await Promise.all(Terrain.files.map(pixels));
+    this.far = new Raster(meta.far, heights(fh, meta.far)); this.mid = new Raster(meta.mid, heights(mh, meta.mid));
     this.forestPix = ma; this.farPix = fa; this.roads = meta.roads;
     const C = { wrap: THREE.ClampToEdgeWrapping };
-    const u = this.uni = { tAlb: { value: layers(tx.slice(0, 7), true) }, tNrm: { value: layers(tx.slice(7), false) }, uFarN: { value: this.far.normalTex() }, uMidN: { value: this.mid.normalTex() }, uFarB: { value: tex(fb, C) }, uMidA: { value: tex(ma, C) }, uNoise: { value: this.noiseTex() } };
+    const u = this.uni = { tAlb: { value: strip(sc, true) }, tNrm: { value: strip(sn, false) }, uFarN: { value: this.far.normalTex() }, uMidN: { value: this.mid.normalTex() }, uFarB: { value: tex(fb, C) }, uMidA: { value: tex(ma, C) }, uNoise: { value: this.noiseTex() } };
     U.uFarA.value = tex(fa, C); U.uMidB.value = tex(mb, C); U.uNoise = u.uNoise;
     { const k = new THREE.DataTexture(new Uint8Array([128, 0, 0, 255]), 1, 1); k.needsUpdate = true; this.uni.uMark = { value: k }; } this.initSite(); this.buildSite(); this.buildRings(); return this;
   }
+  // The game starts on half-size ground textures. The full set follows in the background and is swapped in.
+  full() { return this._full || (this._full = (async () => { for (const [k, u, srgb] of [['c', 'tAlb', true], ['n', 'tNrm', false]]) { const t = layers(await Promise.all(LAY.map(l => pixels(`tex/${l}_${k}.webp`))), srgb), old = this.uni[u].value; this.uni[u].value = t; old.dispose(); } })().catch(e => { this._full = null; console.warn('Full ground textures did not load', e); })); }
   noiseTex() { const n = 256, d = new Uint8Array(n * n * 4), f = (x, y, c, o, s) => { let a = 1, r = 0, t = 0; for (let k = 0; k < o; k++) { const q = c << k, u = x / n * q, v = y / n * q, ui = Math.floor(u), vi = Math.floor(v); let fu = u - ui, fv = v - vi; fu = fu * fu * (3 - 2 * fu); fv = fv * fv * (3 - 2 * fv); const g = (i, j) => { let h = s + k * 7 + Math.imul(((ui + i) % q), 374761393) + Math.imul(((vi + j) % q), 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }; r += a * lerp(lerp(g(0, 0), g(1, 0), fu), lerp(g(0, 1), g(1, 1), fu), fv); t += a; a *= .55; } return r / t; };
     for (let j = 0; j < n; j++)for (let i = 0; i < n; i++) { const p = (j * n + i) * 4; const q = v => clamp((v - .5) * 1.7 + .5, 0, 1) * 255; d[p] = q(f(i, j, 4, 6, 1)); d[p + 1] = q(f(i, j, 8, 5, 91)); d[p + 2] = q(f(i, j, 32, 3, 51)); d[p + 3] = q(f(i, j, 3, 3, 71)); } return tex({ data: { buffer: d.buffer }, width: n, height: n }); }
   // ---- heights

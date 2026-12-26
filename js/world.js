@@ -1,17 +1,17 @@
-import { THREE, SUN, pixels, tex } from './core.js';
+import { THREE, SUN, pixels, preload, tex } from './core.js';
 import { U, SUN_I, makeSky } from './shading.js';
 import { Terrain } from './terrain.js'; import { Water } from './water.js'; import { Forest } from './trees.js'; import { Grass } from './grass.js'; import { Scenery } from './scenery.js';
 export class World {
   constructor(renderer) { this.r = renderer; this.scene = new THREE.Scene(); }
   async load() {
     const { scene, r } = this; const CL = { wrap: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, srgb: false };
-    const [cl, ct, sc, sa, bc, bn, wn] = await Promise.all(['clouds.webp', 'clouds_t.webp', 'tex/spray_c.webp', 'tex/spray_a.webp', 'tex/bark_c.webp', 'tex/bark_n.webp', 'tex/water_n.webp'].map(pixels));
+    const mine = ['clouds.webp', 'clouds_t.webp', 'tex/spray_c.webp', 'tex/spray_a.webp', 'tex/bark_c.webp', 'tex/bark_n.webp', 'tex/water_n.webp', 'tex/trees_c.webp', 'tex/trees_n.webp', 'tex/trees_a.webp']; preload([...mine, ...Terrain.files]); Terrain.fetchInfo(); const [cl, ct, sc, sa, bc, bn, wn, tc, tn, ta] = await Promise.all(mine.map(pixels));
     U.uClouds.value = tex(cl, CL); U.uCloudsT.value = tex(ct, CL);
     this.sky = makeSky(); scene.add(this.sky);
     { const s = new THREE.Scene(), k = makeSky(); k.material.uniforms.uDisc = { value: 0 }; s.add(k); const p = new THREE.PMREMGenerator(r); this.env = p.fromScene(s, 0, .1, 100).texture; scene.environment = this.env; }
     this.terrain = await new Terrain().load(); scene.add(this.terrain.group);
     this.water = new Water(this.terrain, tex(wn)); scene.add(this.water.mesh);
-    this.forest = new Forest(this.terrain, { sprayC: tex(sc, { srgb: true, wrap: THREE.ClampToEdgeWrapping }), sprayA: tex(sa, { wrap: THREE.ClampToEdgeWrapping }), barkC: tex(bc, { srgb: true }), barkN: tex(bn) }); this.forest.build(r); scene.add(this.forest.group); this.gg = new THREE.Group(); scene.add(this.gg); this.grass = new Grass(this.terrain, this.gg); this.scenery = new Scenery(scene, this.terrain.uni.uNoise.value); this.scenery.place(this.terrain);
+    this.forest = new Forest(this.terrain, { sprayC: tex(sc, { srgb: true, wrap: THREE.ClampToEdgeWrapping }), sprayA: tex(sa, { wrap: THREE.ClampToEdgeWrapping }), barkC: tex(bc, { srgb: true }), barkN: tex(bn), far: [tc, tn], farA: ta }); this.forest.build(r); scene.add(this.forest.group); this.gg = new THREE.Group(); scene.add(this.gg); this.grass = new Grass(this.terrain, this.gg); this.scenery = new Scenery(scene, this.terrain.uni.uNoise.value); this.scenery.place(this.terrain);
     const L = this.sun = new THREE.DirectionalLight(new THREE.Color(1, .885, .72), SUN_I); L.castShadow = true; const sh = L.shadow; sh.mapSize.set(4096, 4096); sh.camera.near = 1; sh.camera.far = 520; sh.bias = -.00025; sh.normalBias = .035; sh.radius = 1.6; L.layers.enable(1); scene.add(L, L.target); sh.autoUpdate = false;
     // the live shadow map: same sun, small box. Its light adds nothing, it only carries the map (see sunShadow in shading.js)
     const S = this.sunN = new THREE.DirectionalLight(0, 0); S.castShadow = true; const s2 = S.shadow; s2.mapSize.set(2048, 2048); s2.camera.near = 1; s2.camera.far = 520; s2.camera.live = true; s2.bias = -.00025; s2.normalBias = .035; s2.radius = 2; S.layers.enable(1); scene.add(S, S.target);

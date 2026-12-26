@@ -8,10 +8,17 @@ An open-world 3D construction site in the hills, played in the browser. Walk the
 
 Double-click `Play.bat` on Windows or `Play.command` on a Mac (on Linux, run `./Play.command`). It starts a small server that only your computer can reach and opens the game in your browser. Keep its window open while you play.
 
-There is no build step, so any static server works too:
+Any static server works too:
 
 ```
 npx http-server .        # or: python3 -m http.server
+```
+
+`index.html` loads the bundle in `dist/`. After changing anything in `js/`, open `dev.html` to try it straight from the sources, then rebuild the bundle:
+
+```
+npm i --no-save esbuild
+node tools/build.mjs
 ```
 
 ## Controls
@@ -40,7 +47,7 @@ The score is an original piece written for the game (`js/music.js`): felt piano,
 
 ## How it is made
 
-Plain ES modules, three.js and Rapier. The ground is a live 25 cm height field, so digging, tipping and grading move real volume. `tools/` holds the offline bakers for terrain, forest density, far shadows and the cloud panorama.
+Plain ES modules, three.js and Rapier, bundled with esbuild. The ground is a live 25 cm height field, so digging, tipping and grading move real volume. `tools/` holds the offline bakers for terrain, forest density, far shadows, the cloud panorama and the distant trees. After `tools/pack.py`, run `tools/pack_load.py`; after changing the tree models, run `tools/bake_trees.mjs` first.
 
 ## Credits
 

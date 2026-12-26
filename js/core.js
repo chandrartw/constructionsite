@@ -17,7 +17,10 @@ export const SUN = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), 
 export const BASE = new URL('..', import.meta.url).href;
 export const progress = { done: 0, total: 1, cb: null, tick(l) { this.done++; this.cb && this.cb(this.done / this.total, l); } };
 
-export async function pixels(url) {
+// every download starts at once; whoever needs a file later picks up the copy that is already on its way
+const early = new Map(); export const preload = l => { for (const u of l) { const p = fetchPixels(u); p.catch(() => { }); early.set(u, p); } progress.total = l.length; };
+export const pixels = url => { const p = early.get(url); early.delete(url); return p || fetchPixels(url); };
+async function fetchPixels(url) {
   const r = await fetch(BASE + 'assets/' + url); if (!r.ok) throw new Error('Could not load ' + url);
   const bm = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
@@ -34,4 +37,5 @@ export function layers(imgs, srgb) {
   const t = new THREE.DataArrayTexture(d, w, w, imgs.length); t.format = THREE.RGBAFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
-export function dec16(img, lo, hi) { const n = img.width * img.height, o = new Float32Array(n), d = img.data, k = (hi - lo) / 65535; for (let i = 0; i < n; i++)o[i] = lo + (d[i * 4] * 256 + d[i * 4 + 1]) * k; return o; }
+// height maps are stored as what is left after predicting each sample from its left, upper and upper-left neighbours (tools/pack_load.py)
+export function heights(img, { lo, hi, q }) { const w = img.width, n = w * img.height, v = new Int32Array(n), o = new Float32Array(n), d = img.data, k = (hi - lo) / 65535 * q; for (let i = 0; i < n; i++) { const p = i * 4, z = d[p + 2] << 16 | d[p] << 8 | d[p + 1], x = i % w; v[i] = (z & 1 ? -(z + 1 >> 1) : z >> 1) + (x ? v[i - 1] : 0) + (i >= w ? v[i - w] : 0) - (x && i >= w ? v[i - w - 1] : 0); o[i] = lo + v[i] * k; } return o; }

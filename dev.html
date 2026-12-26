@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ridgeline Works</title>
+<meta name="claude:search" content="An open-world 3D construction game set in volcanic highlands. The player walks the site as a worker, drives an excavator, bulldozer, dump truck and crane, digs sand, hammers blocks off a quarry face and raises a lookout beside a lake.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="./css/ui.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <section id="job" aria-live="polite"><h2></h2><p class="t"></p><div class="bar"><i></i></div><p class="n"></p><ol></ol></section>
+  <canvas id="map" width="360" height="360" aria-label="Site map"></canvas>
+  <div id="marks"></div>
+  <div id="dot"></div>
+  <div id="ring" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bk" cx="60" cy="60" r="40"/><circle id="rD" cx="60" cy="60" r="40" pathLength="100"/><g transform="rotate(135 60 60)"><circle class="tr" cx="60" cy="60" r="54" pathLength="100"/><circle class="ok" cx="60" cy="60" r="54" pathLength="100"/><circle id="rF" cx="60" cy="60" r="54" pathLength="100"/></g></svg><b>0%</b><p></p></div>
+  <section id="mach"></section>
+  <div id="tools"></div>
+  <section id="keys"></section>
+  <div id="prompt"></div><div id="toast"></div>
+  <div id="touch"><div id="stick"><i></i></div><div id="tb"></div><div id="tc"></div></div>
+  <button id="pbtn" aria-label="Pause">II</button>
+</div>
+<form id="cmd" hidden autocomplete="off"><label for="code">Enter code</label><input id="code" type="text" spellcheck="false" autocapitalize="off" maxlength="40"><p id="cmsg" role="status"></p></form>
+<div id="fade"></div>
+<main id="title">
+  <div class="in">
+    <p class="k">Heavy machinery in the high country</p>
+    <h1>Ridgeline Works</h1>
+    <p class="s">Clear the rockslide, haul the sand, grade the pad, then raise a lookout beside the lake.</p>
+    <div id="load"><div class="bar"><i></i></div><span>Preparing the terrain</span></div>
+    <div id="menu" hidden>
+      <button id="go" class="big">Start work</button><button id="fresh" hidden>Start over</button><p id="sure" hidden>Start over? The saved site will be erased. <button id="yes">Erase and restart</button> <button id="no">Keep it</button></p>
+      <div class="row"><div class="q" role="group" aria-label="Graphics quality"><span>Quality</span><button data-q="0">Low</button><button data-q="1">Medium</button><button data-q="2">High</button><button data-q="3">Ultra</button></div></div>
+      <div class="row pz" hidden><label>Sound <input id="vol" type="range" min="0" max="1" step=".05"></label><label>Music <input id="mus" type="range" min="0" max="1" step=".05"></label><label>Mouse sensitivity <input id="sens" type="range" min=".3" max="2.5" step=".1"></label><button id="reset">Return machines to start</button></div>
+    </div>
+    <div id="err" hidden></div>
+  </div>
+</main>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

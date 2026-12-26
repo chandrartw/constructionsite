@@ -1,0 +1,8 @@
+// Bundles js/ and vendor/ into dist/game.js and dist/rapier.bin. Run after every change to js/:  npm i --no-save esbuild && node tools/build.mjs
+// dev.html runs the same game straight from js/, with no build.
+import { readFileSync, writeFileSync } from 'fs'; import { gzipSync } from 'zlib'; import { fileURLToPath } from 'url'; import path from 'path'; import { createRequire } from 'module';
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), esbuild = createRequire(process.env.ESBUILD_DIR ? process.env.ESBUILD_DIR + '/x' : import.meta.url)('esbuild');
+const r = await esbuild.build({ entryPoints: [root + '/js/main.js'], outfile: root + '/dist/game.js', bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'none', define: { BUNDLED: 'true' }, alias: { three: root + '/vendor/three.module.min.js' }, metafile: true, logLevel: 'warning',
+  banner: { js: '/* Ridgeline Works. Includes three.js (MIT, see vendor/THREE_LICENSE) and Rapier (Apache-2.0). Built by tools/build.mjs from js/ */' },
+  plugins: [{ name: 'rapier', setup(b) { b.onLoad({ filter: /rapier\.mjs$/ }, a => { let s = readFileSync(a.path, 'utf8'); const m = s.match(/yield (\w+)\((\w+)\.toByteArray\("([A-Za-z0-9+/=]{1000,})"\)\.buffer\)/); if (!m) throw new Error('Rapier changed: its engine was not found'); writeFileSync(root + '/dist/rapier.bin', gzipSync(Buffer.from(m[3], 'base64'), { level: 9 })); return { contents: s.replace(m[0], `yield ${m[1]}(yield globalThis.RAPIER_WASM())`), loader: 'js' }; }); } }] });
+for (const [f, o] of Object.entries(r.metafile.outputs)) console.log(path.basename(f), (o.bytes / 1e3).toFixed(0) + ' kB');
