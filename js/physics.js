@@ -3,7 +3,7 @@ import RAPIER from '../vendor/rapier.mjs'; import { THREE, SITE } from './core.j
 export { RAPIER };
 export const G_TERR = 1, G_ROCK = 2, G_VEH = 4, G_CHAR = 8, G_PROP = 16; export const grp = (m, f) => (m << 16) | f;
 // the bundle keeps the physics engine in a file of its own; start fetching it with everything else
-let wasm; const engine = globalThis.RAPIER_WASM = () => wasm || (wasm = fetch(new URL('rapier.bin', import.meta.url)).then(async r => { if (!r.ok) throw new Error('Could not load the physics engine'); const b = await r.arrayBuffer(), h = new Uint8Array(b, 0, 2); return h[0] === 31 && h[1] === 139 ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }));
+let wasm; const engine = globalThis.RAPIER_WASM = () => wasm || (wasm = fetch(new URL('rapier.txt', import.meta.url)).then(async r => { if (!r.ok) throw new Error('Could not load the physics engine'); const t = atob(await r.text()), b = Uint8Array.from(t, c => c.charCodeAt(0)); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }));
 if (typeof BUNDLED !== 'undefined') engine().catch(() => { });
 const TS = 8, TN = 16;
 export class Physics {
